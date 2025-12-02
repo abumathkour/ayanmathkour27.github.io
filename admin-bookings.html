@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Admin Bookings - Green Care</title>
+<link rel="icon" href="favicon.ico">
+<style>
+  :root{--forest:#2E7D32;--muted:#e7f6ec;--card-bg:#fff;--accent:#1b5e20;}
+  body{margin:0;font-family:Inter,sans-serif;background:linear-gradient(180deg,var(--muted),#f2fbf3);color:#163629;}
+  .topnav{background:var(--forest);color:white;padding:14px 20px;display:flex;align-items:center;gap:18px;justify-content:center;flex-wrap:wrap;}
+  .topnav a{color:white;text-decoration:none;font-weight:600;padding:6px 10px;border-radius:6px;}
+  .topnav a:hover{background:rgba(255,255,255,0.06);}
+  .container{max-width:1180px;margin:28px auto;padding:0 18px;}
+  .header-card{background:var(--card-bg);padding:18px 22px;border-radius:10px;box-shadow:0 6px 18px rgba(15,50,30,0.06);margin-bottom:20px;}
+  table{width:100%;border-collapse:collapse;}
+  th,td{padding:10px;text-align:left;border-bottom:1px solid #ccc;}
+  th{background:#f2f2f2;color:#2E7D32;}
+  h1{margin:0 0 6px 0;color:var(--accent);}
+  .section-card{background:var(--card-bg);padding:18px;border-radius:10px;box-shadow:0 6px 14px rgba(10,30,20,0.04);margin-top:18px;}
+  button.delete-btn{
+    padding:4px 8px;
+    font-size:12px;
+    background:#e74c3c;
+    color:white;
+    border:none;
+    border-radius:4px;
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<script>
+if(localStorage.getItem("isAdmin")!=="true") window.location.href="login.html";
+</script>
+
+<nav class="topnav">
+  <a href="admin-dashboard.html">Dashboard</a>
+  <a href="admin-bookings.html">Bookings</a>
+  <a href="admin-customers.html">Customers</a>
+  <a href="admin-contractors.html">Contractors</a>
+  <a href="admin-messages.html">Messages</a>
+  <a href="logout.html" style="margin-left:18px;color:#ffdddd;background:rgba(255,255,255,0.06);padding:6px 10px;border-radius:6px;">Logout</a>
+</nav>
+
+<div class="container">
+  <div class="header-card">
+    <h1>Bookings Management</h1>
+    <p>View upcoming and past appointments.</p>
+  </div>
+
+  <div class="section-card">
+    <h2>Upcoming Bookings</h2>
+    <table id="upcomingTable">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Service</th>
+          <th>Customer</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="section-card">
+    <h2>Past Bookings</h2>
+    <table id="pastTable">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Service</th>
+          <th>Customer</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let rawBookings = JSON.parse(localStorage.getItem('bookings')) || [];
+const today = new Date(); today.setHours(0,0,0,0);
+
+const upcomingTableBody = document.getElementById('upcomingTable').querySelector('tbody');
+const pastTableBody = document.getElementById('pastTable').querySelector('tbody');
+
+// Render all bookings reliably
+function renderBookings() {
+  upcomingTableBody.innerHTML = '';
+  pastTableBody.innerHTML = '';
+
+  rawBookings.forEach((b, idx) => {
+    const dateStr = b.appointmentDate || b.date;
+    if(!dateStr) return;
+    const d = new Date(dateStr);
+    if(isNaN(d)) return;
+
+    const tr = document.createElement('tr');
+
+    const tdDate = document.createElement('td');
+    tdDate.textContent = d.toLocaleDateString();
+    tr.appendChild(tdDate);
+
+    const tdService = document.createElement('td');
+    tdService.textContent = b.companyName || b.service || 'Unknown';
+    tr.appendChild(tdService);
+
+    const tdCustomer = document.createElement('td');
+    tdCustomer.textContent = b.customerName || b.customer || 'Unknown';
+    tr.appendChild(tdCustomer);
+
+    const tdAction = document.createElement('td');
+    const btn = document.createElement('button');
+    btn.className = 'delete-btn';
+    btn.textContent = 'Delete';
+    btn.onclick = () => deleteBooking(idx);
+    tdAction.appendChild(btn);
+    tr.appendChild(tdAction);
+
+    if(d >= today) upcomingTableBody.appendChild(tr);
+    else pastTableBody.appendChild(tr);
+  });
+}
+
+// Delete booking
+function deleteBooking(idx){
+  if(confirm("Are you sure you want to delete this booking?")){
+    rawBookings.splice(idx,1);
+    localStorage.setItem('bookings', JSON.stringify(rawBookings));
+    renderBookings();
+  }
+}
+
+renderBookings();
+</script>
+</body>
+</html>

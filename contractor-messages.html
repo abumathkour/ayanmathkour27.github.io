@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contractor Messages - Green Care</title>
+<style>
+:root{--forest:#2E7D32;--muted:#f2f6ec;--card-bg:#fff;--accent:#1b5e20;}
+body{margin:0;font-family:Inter,sans-serif;background:linear-gradient(180deg,var(--muted),#f2fbf3);color:#163629;}
+.topnav{background:var(--forest);color:white;padding:14px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+.topnav a{color:white;text-decoration:none;font-weight:600;padding:6px 10px;border-radius:6px;}
+.topnav a:hover{background:rgba(255,255,255,0.06);}
+.container{max-width:700px;margin:28px auto;padding:0 18px;}
+.header-card{background:var(--card-bg);padding:18px 22px;border-radius:10px;box-shadow:0 6px 18px rgba(15,50,30,0.06);}
+.header-card h1{margin:0 0 15px 0;color:var(--accent);}
+.section-card{background:var(--card-bg);padding:18px;border-radius:10px;box-shadow:0 6px 14px rgba(10,30,20,0.04);margin-top:18px;}
+textarea{width:100%;padding:8px;border-radius:5px;border:1px solid #ccc;margin-top:6px;}
+button{background:var(--forest);color:white;padding:8px 12px;border:none;border-radius:5px;cursor:pointer;margin-top:6px;}
+.message-card{background:#f9fff9;padding:12px 15px;margin-bottom:12px;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,0.05);}
+.message-card h3{margin:0 0 6px 0;color:var(--forest);}
+.message-card small{color:#56735a;}
+.message-card p{margin:6px 0 0 0;}
+.message-card button{margin-top:5px;padding:4px 8px;font-size:13px;background:#e74c3c;color:white;border:none;border-radius:4px;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<script>
+const loggedInContractor = JSON.parse(localStorage.getItem("loggedInContractor"));
+if(!loggedInContractor) window.location.href="login.html";
+</script>
+
+<nav class="topnav">
+  <a href="contractor-dashboard.html">Dashboard</a>
+  <a href="contractor-profile.html">Profile</a>
+  <a href="contractor-messages.html">Messages</a>
+  <a href="contractor-services.html">Services</a>
+  <a href="contractor-customers.html">Customers</a>
+  <a href="logout.html" style="margin-left:auto;color:#ffdddd;background:rgba(255,255,255,0.06);padding:6px 10px;border-radius:6px;">Logout</a>
+</nav>
+
+<div class="container">
+
+  <!-- Messages from Admin -->
+  <div class="header-card"><h1>Messages from Admin</h1></div>
+  <div class="section-card" id="adminMessagesContainer"></div>
+
+  <!-- Messages sent to Admin -->
+  <div class="header-card"><h1>Messages Sent to Admin</h1></div>
+  <div class="section-card" id="sentMessagesContainer"></div>
+
+  <!-- Send new message to Admin -->
+  <div class="header-card"><h1>Send Message to Admin</h1></div>
+  <div class="section-card">
+    <textarea id="replyText" placeholder="Type your message to admin"></textarea>
+    <button onclick="sendReply()">Send</button>
+  </div>
+
+</div>
+
+<script>
+function loadContractorData() {
+  const contractors = JSON.parse(localStorage.getItem("contractors")) || [];
+  let current = contractors.find(c => c.email === loggedInContractor.email);
+  if(!current){
+    current = { email: loggedInContractor.email, name: loggedInContractor.name, messagesFromAdmin: [], messagesToAdmin: [] };
+    contractors.push(current);
+    localStorage.setItem("contractors", JSON.stringify(contractors));
+  }
+  return { contractors, current };
+}
+
+function displayMessages() {
+  const { contractors, current } = loadContractorData();
+
+  const adminContainer = document.getElementById("adminMessagesContainer");
+  const sentContainer = document.getElementById("sentMessagesContainer");
+
+  // Admin messages
+  adminContainer.innerHTML = '';
+  const adminMsgs = current.messagesFromAdmin || [];
+  adminMsgs.slice().reverse().forEach((msg, revIdx) => {
+    const origIdx = adminMsgs.length - 1 - revIdx; // correct index in original array
+    const div = document.createElement("div");
+    div.className = "message-card";
+    div.innerHTML = `
+      <h3>${msg.subject || 'Admin'}</h3>
+      <small>${new Date(msg.date).toLocaleString()}</small>
+      <p>${msg.text}</p>
+      <button onclick="deleteAdminMessage(${origIdx})">Delete</button>
+    `;
+    adminContainer.appendChild(div);
+  });
+  if(adminContainer.innerHTML === '') adminContainer.innerHTML = "<p>No messages from admin yet.</p>";
+
+  // Sent messages
+  sentContainer.innerHTML = '';
+  const sentMsgs = current.messagesToAdmin || [];
+  sentMsgs.slice().reverse().forEach((msg, revIdx) => {
+    const origIdx = sentMsgs.length - 1 - revIdx; // correct index in original array
+    const div = document.createElement("div");
+    div.className = "message-card";
+    div.innerHTML = `
+      <h3>You</h3>
+      <small>${new Date(msg.date).toLocaleString()}</small>
+      <p>${msg.text}</p>
+      <button onclick="deleteSentMessage(${origIdx})">Delete</button>
+    `;
+    sentContainer.appendChild(div);
+  });
+  if(sentContainer.innerHTML === '') sentContainer.innerHTML = "<p>No messages sent yet.</p>";
+}
+
+
+function sendReply() {
+  const text = document.getElementById("replyText").value.trim();
+  if(!text) return alert("Enter a message.");
+
+  const { contractors, current } = loadContractorData();
+  current.messagesToAdmin = current.messagesToAdmin || [];
+  current.messagesToAdmin.push({ text, date: new Date().toISOString() });
+
+  const idx = contractors.findIndex(c => c.email === current.email);
+  contractors[idx] = current;
+  localStorage.setItem("contractors", JSON.stringify(contractors));
+
+  document.getElementById("replyText").value = '';
+  displayMessages();
+}
+
+function deleteAdminMessage(idx){
+  const { contractors, current } = loadContractorData();
+  current.messagesFromAdmin.splice(idx, 1);
+
+  const contractorIdx = contractors.findIndex(c => c.email === current.email);
+  contractors[contractorIdx] = current;
+  localStorage.setItem("contractors", JSON.stringify(contractors));
+
+  displayMessages();
+}
+
+function deleteSentMessage(idx){
+  const { contractors, current } = loadContractorData();
+  current.messagesToAdmin.splice(idx, 1);
+
+  const contractorIdx = contractors.findIndex(c => c.email === current.email);
+  contractors[contractorIdx] = current;
+  localStorage.setItem("contractors", JSON.stringify(contractors));
+
+  displayMessages();
+}
+
+// Initial display
+displayMessages();
+</script>
+</body>
+</html>

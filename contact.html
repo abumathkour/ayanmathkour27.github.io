@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact - Green Care</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .popup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      color: #006400;
+      padding: 2rem 3rem;
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.3);
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: bold;
+      z-index: 10;
+      transition: opacity 0.3s ease;
+    }
+    .popup.show {
+      display: block;
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="book.html">Book</a>
+    <a href="register.html">Register</a>
+    <a href="login.html">Login</a>
+    <a href="about.html">About</a>
+  </nav>
+
+  <header>
+    <h1>Contact Us</h1>
+    <p class="subtitle">We’re here to help — reach out anytime</p>
+  </header>
+
+  <main class="container">
+    <form class="form" id="contactForm">
+      <label for="name">Full Name</label>
+      <input type="text" id="name" name="name" required>
+
+      <label for="email">Email Address</label>
+      <input type="email" id="email" name="email" required>
+
+      <label for="message">Your Message</label>
+      <textarea id="message" name="message" rows="5" required></textarea>
+
+      <button class="btn" type="submit">Send Message</button>
+    </form>
+
+    <section class="card" style="margin-top: 2rem; text-align:center;">
+      <h2>Contact Information</h2>
+      <p><strong>Email:</strong> support@greencare.com</p>
+      <p><strong>Phone:</strong> (555) 234-5678</p>
+      <p><strong>Hours:</strong> Mon–Fri, 9AM–5PM</p>
+    </section>
+  </main>
+
+  <div class="popup" id="successPopup">
+    ✅ Message Sent Successfully!
+  </div>
+
+  <footer>
+    &copy; 2025 Green Care. All rights reserved.
+  </footer>
+
+  <script>
+    const form = document.getElementById('contactForm');
+    const popup = document.getElementById('successPopup');
+
+    form.addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      const data = {
+        name: document.getElementById('name').value,
+        email: document.getElementById('email').value,
+        message: document.getElementById('message').value,
+        date: new Date().toISOString()
+      };
+
+      // Store message in localStorage
+      let messages = JSON.parse(localStorage.getItem('messages')) || [];
+      messages.push(data);
+      localStorage.setItem('messages', JSON.stringify(messages));
+
+      // Send email through EmailJS API placeholder
+      try {
+        await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            service_id: 'your_service_id',
+            template_id: 'your_template_id',
+            user_id: 'your_public_key',
+            template_params: data
+          })
+        });
+      } catch (error) {
+        console.error('Email failed:', error);
+      }
+
+      popup.classList.add('show');
+      form.reset();
+
+      setTimeout(() => popup.classList.remove('show'), 2500);
+    });
+  </script>
+
+</body>
+</html>

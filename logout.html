@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logging Out...</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; padding-top: 80px; color: #2d7a3e; }
+  </style>
+</head>
+<body>
+  <h2>Logging you out...</h2>
+  <p>Please wait.</p>
+
+  <script>
+    // Clear user info
+    localStorage.removeItem("userData");
+    localStorage.removeItem("customerName");
+
+    // Prevent back button restoring session
+    history.pushState(null, "", location.href);
+    window.onpopstate = () => history.pushState(null, "", location.href);
+
+    // Redirect to login
+    setTimeout(() => {
+      window.location.href = "login.html";
+    }, 1200);
+  </script>
+  <script>
+  const user = JSON.parse(localStorage.getItem("userData"));
+
+  const logoutLink = document.getElementById("logoutLink");
+
+  // Show/hide protected links
+  document.querySelectorAll(".protected").forEach(el => {
+    el.style.display = user ? "inline-block" : "none";
+  });
+
+  // Show/hide guest links
+  document.querySelectorAll(".guest").forEach(el => {
+    el.style.display = user ? "none" : "inline-block";
+  });
+
+  // Show logout if logged in
+  if (user) logoutLink.style.display = "inline-block";
+</script>
+
+</body>
+</html>

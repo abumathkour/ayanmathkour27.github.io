@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contractor Profile - Green Care</title>
+<style>
+:root{
+  --forest:#2E7D32;
+  --muted:#e7f6ec;
+  --card-bg:#ffffff;
+  --accent:#1b5e20;
+}
+body{
+  margin:0;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+  background: linear-gradient(180deg, var(--muted), #f2fbf3);
+  color:#163629;
+}
+.topnav{
+  background:var(--forest);
+  color:white;
+  padding:14px 20px;
+  display:flex;
+  align-items:center;
+  gap:18px;
+  flex-wrap:wrap;
+}
+.topnav a{color:white;text-decoration:none;font-weight:600;padding:6px 10px;border-radius:6px;}
+.topnav a:hover{background:rgba(255,255,255,0.06);}
+.container{max-width:600px;margin:28px auto;padding:0 18px;}
+.header-card{background:var(--card-bg);padding:18px 22px;border-radius:10px;box-shadow:0 6px 18px rgba(15,50,30,0.06);}
+.header-card h1{margin:0 0 15px 0;color:var(--accent);}
+.profile-field{margin-bottom:15px;}
+.profile-field label{display:block;font-weight:600;margin-bottom:6px;}
+.profile-field input, .profile-field textarea{width:100%;padding:8px;border-radius:6px;border:1px solid #ccc;}
+button{margin-top:20px;padding:10px 20px;background:var(--forest);color:white;border:none;border-radius:6px;cursor:pointer;width:100%;}
+button:hover{background:var(--accent);}
+</style>
+</head>
+<body>
+<script>
+const contractor = JSON.parse(localStorage.getItem("loggedInContractor"));
+if(!contractor) window.location.href="login.html";
+</script>
+
+<nav class="topnav">
+  <a href="contractor-dashboard.html">Dashboard</a>
+  <a href="contractor-profile.html">Profile</a>
+  <a href="contractor-messages.html">Messages</a>
+  <a href="contractor-services.html">Services</a>
+  <a href="contractor-customers.html">Customers</a> <!-- New tab -->
+  <a href="logout.html" style="margin-left:auto;color:#ffdddd;background:rgba(255,255,255,0.06);padding:6px 10px;border-radius:6px;">Logout</a>
+</nav>
+
+
+<div class="container">
+  <div class="header-card">
+    <h1>Contractor Profile</h1>
+    <form id="profileForm">
+      <div class="profile-field">
+        <label for="name">Name</label>
+        <input type="text" id="name" value="" required>
+      </div>
+      <div class="profile-field">
+        <label for="email">Email</label>
+        <input type="email" id="email" value="" required>
+      </div>
+      <div class="profile-field">
+        <label for="phone">Phone</label>
+        <input type="text" id="phone" value="">
+      </div>
+      <div class="profile-field">
+        <label for="description">Description</label>
+        <textarea id="description" rows="4"></textarea>
+      </div>
+      <hr>
+      <h3>Change Password</h3>
+      <div class="profile-field">
+        <label for="oldPassword">Old Password</label>
+        <input type="password" id="oldPassword">
+      </div>
+      <div class="profile-field">
+        <label for="newPassword">New Password</label>
+        <input type="password" id="newPassword">
+      </div>
+      <div class="profile-field">
+        <label for="confirmPassword">Confirm New Password</label>
+        <input type="password" id="confirmPassword">
+      </div>
+      <button type="submit">Save Changes</button>
+    </form>
+  </div>
+</div>
+
+<script>
+document.getElementById("name").value = contractor.name || "";
+document.getElementById("email").value = contractor.email || "";
+document.getElementById("phone").value = contractor.phone || "";
+document.getElementById("description").value = contractor.description || "";
+
+document.getElementById("profileForm").addEventListener("submit", function(e){
+  e.preventDefault();
+
+  // Update profile
+  contractor.name = document.getElementById("name").value.trim();
+  contractor.email = document.getElementById("email").value.trim();
+  contractor.phone = document.getElementById("phone").value.trim();
+  contractor.description = document.getElementById("description").value.trim();
+
+  // Change password if filled
+  const oldPass = document.getElementById("oldPassword").value;
+  const newPass = document.getElementById("newPassword").value;
+  const confirmPass = document.getElementById("confirmPassword").value;
+  if(oldPass || newPass || confirmPass){
+    if(oldPass !== contractor.password){
+      return alert("Old password is incorrect.");
+    }
+    if(newPass !== confirmPass){
+      return alert("New passwords do not match.");
+    }
+    contractor.password = newPass;
+  }
+
+  localStorage.setItem("loggedInContractor", JSON.stringify(contractor));
+
+  // Update in contractors array
+  const contractors = JSON.parse(localStorage.getItem("contractors")) || [];
+  const idx = contractors.findIndex(c => c.email === contractor.email);
+  if(idx > -1) contractors[idx] = contractor;
+  else contractors.push(contractor);
+  localStorage.setItem("contractors", JSON.stringify(contractors));
+
+  alert("Profile updated successfully!");
+  document.getElementById("oldPassword").value = "";
+  document.getElementById("newPassword").value = "";
+  document.getElementById("confirmPassword").value = "";
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Contractors - Green Care</title>
+<style>
+:root{
+  --forest:#2E7D32;
+  --muted:#e7f6ec;
+  --card-bg:#ffffff;
+  --accent:#1b5e20;
+}
+body{
+  margin:0;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background: linear-gradient(180deg, var(--muted), #f2fbf3);
+  color:#163629;
+}
+/* Top nav */
+.topnav{
+  background:var(--forest);
+  color:white;
+  padding:14px 20px;
+  display:flex;
+  align-items:center;
+  gap:18px;
+  justify-content:center;
+  flex-wrap:wrap;
+  box-shadow:0 2px 6px rgba(0,0,0,0.08);
+}
+.topnav a{
+  color:white;
+  text-decoration:none;
+  font-weight:600;
+  padding:6px 10px;
+  border-radius:6px;
+}
+.topnav a:hover{background:rgba(255,255,255,0.06)}
+
+.container{
+  max-width:1000px;
+  margin:28px auto;
+  padding:0 18px;
+}
+
+.header-card{
+  background:var(--card-bg);
+  padding:18px 22px;
+  border-radius:10px;
+  box-shadow:0 6px 18px rgba(15,50,30,0.06);
+  margin-bottom:18px;
+}
+h1{ margin:0 0 6px 0; color:var(--accent) }
+p.lead{ margin:0; color:#516a57 }
+
+/* contractor cards */
+.contractors-grid{
+  display:grid;
+  grid-template-columns: repeat(auto-fill,minmax(280px,1fr));
+  gap:16px;
+}
+.contractor-card{
+  background:var(--card-bg);
+  padding:14px;
+  border-radius:10px;
+  box-shadow:0 4px 12px rgba(10,30,20,0.06);
+}
+.contractor-card h3{ margin:0 0 6px 0; color:var(--forest) }
+.contractor-card p{ margin:2px 0; color:#45634d; font-size:0.9em }
+
+footer{ text-align:center; color:#6a886f; margin:36px 0 80px 0 }
+</style>
+</head>
+<body>
+<script>
+if(localStorage.getItem("isAdmin")!=="true") window.location.href="login.html";
+</script>
+
+<nav class="topnav">
+  <a href="admin-dashboard.html">Dashboard</a>
+  <a href="admin-bookings.html">Bookings</a>
+  <a href="admin-customers.html">Customers</a>
+  <a href="admin-contractors.html">Contractors</a>
+  <a href="admin-messages.html">Messages</a>
+  <a href="logout.html" style="margin-left:18px;color:#ffdddd;background:rgba(255,255,255,0.06);padding:6px 10px;border-radius:6px;">Logout</a>
+</nav>
+
+<div class="container">
+  <div class="header-card">
+    <h1>Contractors</h1>
+    <p class="lead">All contractors used by customers including contact info and booking stats.</p>
+  </div>
+
+  <div class="contractors-grid" id="contractorsGrid">
+    <!-- Contractor cards inserted here -->
+  </div>
+
+  <footer>&copy; 2025 Green Care — Admin Panel</footer>
+</div>
+
+<script>
+// Retrieve bookings
+const bookings = JSON.parse(localStorage.getItem('bookings')) || [];
+const grid = document.getElementById('contractorsGrid');
+
+// Build a map of contractors from bookings
+const contractorMap = {};
+
+// Loop through each booking and add contractor info
+bookings.forEach((b, index) => {
+  const name = b.companyName || b.service || 'Unknown';
+  if (!contractorMap[name]) {
+    const email = b.companyEmail || ''; 
+    const address = b.companyAddress || '';
+    const services = b.service ? [b.service] : [];
+
+    // Generate unique 10-digit fake number
+    const prefix = 555 + String(index+1).padStart(3,'0'); // different for each
+    const suffix = String(Math.floor(Math.random()*9000)+1000); 
+    const phone = prefix + suffix; 
+
+    contractorMap[name] = {
+      name, email, address, services, phone, bookedCount: 1
+    };
+  } else {
+    // Increment booked count
+    contractorMap[name].bookedCount++;
+  }
+});
+
+const contractorsList = Object.values(contractorMap);
+
+if(contractorsList.length === 0){
+  grid.innerHTML = "<p>No contractors found.</p>";
+} else {
+  contractorsList.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'contractor-card';
+    card.innerHTML=`
+      <h3>${c.name}</h3>
+      ${c.email ? `<p>Email: <a href="mailto:${c.email}">${c.email}</a></p>` : ''}
+      <p>Phone: <a href="tel:${c.phone}">${c.phone}</a></p>
+      ${c.address ? `<p>Address: ${c.address}</p>` : ''}
+      ${c.services.length ? `<p>Services: ${c.services.join(', ')}</p>` : ''}
+      <p>Booked: ${c.bookedCount} times</p>
+    `;
+    grid.appendChild(card);
+  });
+}
+</script>
+</body>
+</html>
+

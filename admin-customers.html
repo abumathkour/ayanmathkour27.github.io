@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Customers - Green Care</title>
+<style>
+:root{
+  --forest:#2E7D32;
+  --muted:#e7f6ec;
+  --card-bg:#ffffff;
+  --accent:#1b5e20;
+}
+body{
+  margin:0;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background: linear-gradient(180deg, var(--muted), #f2fbf3);
+  color:#163629;
+}
+.topnav{
+  background:var(--forest);
+  color:white;
+  padding:14px 20px;
+  display:flex;
+  align-items:center;
+  gap:18px;
+  justify-content:center;
+  flex-wrap:wrap;
+  box-shadow:0 2px 6px rgba(0,0,0,0.08);
+}
+.topnav a{
+  color:white;
+  text-decoration:none;
+  font-weight:600;
+  padding:6px 10px;
+  border-radius:6px;
+}
+.topnav a:hover{background:rgba(255,255,255,0.06)}
+
+.container{
+  max-width:1000px;
+  margin:28px auto;
+  padding:0 18px;
+}
+
+.header-card{
+  background:var(--card-bg);
+  padding:18px 22px;
+  border-radius:10px;
+  box-shadow:0 6px 18px rgba(15,50,30,0.06);
+  margin-bottom:18px;
+}
+h1{ margin:0 0 6px 0; color:var(--accent) }
+p.lead{ margin:0; color:#516a57 }
+
+.customers-grid{
+  display:grid;
+  grid-template-columns: repeat(auto-fill,minmax(280px,1fr));
+  gap:16px;
+}
+.customer-card{
+  background:var(--card-bg);
+  padding:14px;
+  border-radius:10px;
+  box-shadow:0 4px 12px rgba(10,30,20,0.06);
+}
+.customer-card h3{ margin:0 0 6px; color:var(--forest) }
+.customer-card p{ margin:2px 0; color:#45634d; font-size:0.9em }
+.delete-btn{
+  margin-top:6px;
+  padding:6px 10px;
+  border:none;
+  background:#c0392b;
+  color:white;
+  border-radius:6px;
+  cursor:pointer;
+}
+.delete-btn:hover{ background:#e74c3c }
+
+footer{ text-align:center; color:#6a886f; margin:36px 0 80px }
+</style>
+</head>
+<body>
+<script>
+if(localStorage.getItem("isAdmin")!=="true") window.location.href="login.html";
+</script>
+
+<nav class="topnav">
+  <a href="admin-dashboard.html">Dashboard</a>
+  <a href="admin-bookings.html">Bookings</a>
+  <a href="admin-customers.html">Customers</a>
+  <a href="admin-contractors.html">Contractors</a>
+  <a href="admin-messages.html">Messages</a>
+  <a href="logout.html" style="margin-left:18px;color:#ffdddd;background:rgba(255,255,255,0.06);padding:6px 10px;border-radius:6px;">Logout</a>
+</nav>
+
+<div class="container">
+  <div class="header-card">
+    <h1>Customers</h1>
+    <p class="lead">View customer profiles and bookings.</p>
+  </div>
+
+  <div class="customers-grid" id="customersGrid"></div>
+
+  <footer>&copy; 2025 Green Care — Admin Panel</footer>
+</div>
+
+<script>
+let users = JSON.parse(localStorage.getItem('users')) || [];
+const grid = document.getElementById('customersGrid');
+
+// ⭐ Fix: Remove Admin accounts from customer list
+users = users.filter(u => !u.isAdmin && u.email !== "admin@greencare.com");
+
+function formatAddress(address) {
+  if (!address) return "";
+  if (typeof address === "string") return address;
+
+  // If stored as object, convert to readable string
+  if (typeof address === "object") {
+    return Object.values(address).filter(v => v).join(", ");
+  }
+
+  return "";
+}
+
+function formatDate(date) {
+  if (!date) return "";
+  const d = new Date(date);
+  if (isNaN(d)) return date; // fallback to raw
+  return d.toLocaleDateString();
+}
+
+function renderCustomers() {
+  grid.innerHTML = '';
+
+  if(users.length === 0){
+    grid.innerHTML = "<p>No customers found.</p>";
+    return;
+  }
+
+  users.forEach((u, index) => {
+    const name = u.name || 'Unknown';
+
+    const address = formatAddress(u.address);
+    const registeredAt = formatDate(u.registeredAt || u.createdAt || "");
+    const bookings = u.bookings ? u.bookings.length : 0;
+
+    const card = document.createElement('div');
+    card.className = 'customer-card';
+    card.innerHTML = `
+      <h3>${name}</h3>
+      <p>Email: ${u.email || ""}</p>
+      <p>Phone: ${u.phone || ""}</p>
+      <p>Address: ${address}</p>
+      <p>Age: ${u.age || ""}</p>
+      <p>Bookings: ${bookings}</p>
+      <button class="delete-btn" data-index="${index}">Delete</button>
+    `;
+    grid.appendChild(card);
+  });
+
+  document.querySelectorAll('.delete-btn').forEach(btn => {
+    btn.addEventListener('click', function(){
+      const idx = parseInt(this.dataset.index);
+      if(confirm(`Are you sure you want to delete ${users[idx].name}?`)){
+        users.splice(idx,1);
+        localStorage.setItem('users', JSON.stringify(users));
+        renderCustomers();
+      }
+    });
+  });
+}
+
+renderCustomers();
+</script>
+</body>
+</html>

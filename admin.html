@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Admin Dashboard - Green Care</title>
+<link rel="icon" href="favicon.ico">
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root{
+    --forest:#2E7D32;
+    --muted:#e7f6ec;
+    --card-bg:#ffffff;
+    --accent:#1b5e20;
+  }
+  body{
+    margin:0;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg, var(--muted), #f2fbf3);
+    color:#163629;
+  }
+  /* Top nav */
+  .topnav{
+    background:var(--forest);
+    color:white;
+    padding:14px 20px;
+    display:flex;
+    align-items:center;
+    gap:18px;
+    justify-content:center;
+    flex-wrap:wrap;
+    box-shadow:0 2px 6px rgba(0,0,0,0.08);
+  }
+  .topnav a{
+    color:white;
+    text-decoration:none;
+    font-weight:600;
+    padding:6px 10px;
+    border-radius:6px;
+  }
+  .topnav a:hover{background:rgba(255,255,255,0.06)}
+  .container{
+    max-width:1180px;
+    margin:28px auto;
+    padding:0 18px;
+  }
+  .header-card{
+    background:var(--card-bg);
+    padding:18px 22px;
+    border-radius:10px;
+    box-shadow:0 6px 18px rgba(15,50,30,0.06);
+  }
+  h1{ margin:0 0 6px 0; color:var(--accent) }
+  p.lead{ margin:0; color:#516a57 }
+
+  /* analytic cards */
+  .analytics-row{
+    display:flex;
+    gap:18px;
+    margin-top:20px;
+  }
+  .card{
+    background:var(--card-bg);
+    padding:18px;
+    border-radius:10px;
+    flex:1;
+    box-shadow:0 6px 14px rgba(10,30,20,0.04);
+    text-align:center;
+  }
+  .card h2{ font-size:22px; margin:6px 0; color:var(--forest) }
+  .card p{ margin:0; color:#45634d }
+
+  /* charts grid */
+  .charts-grid{
+    display:grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap:18px;
+    margin-top:22px;
+  }
+  @media (max-width:980px){
+    .analytics-row{ flex-direction:column }
+    .charts-grid{ grid-template-columns: 1fr }
+  }
+  .chart-card{
+    background:var(--card-bg);
+    padding:16px;
+    border-radius:10px;
+    box-shadow:0 6px 14px rgba(10,30,20,0.04);
+  }
+  .chart-card h3{ margin:0 0 6px 0; color:var(--forest) }
+  .chart-card p { margin:0 0 12px 0; color:#56735a }
+
+  .chart-card canvas{
+    width:100% !important;
+    height:220px !important;
+  }
+
+  /* quick stats row under charts */
+  .stats-row{ display:flex; gap:12px; margin-top:18px; }
+  .stat-mini{ background:white; padding:12px; border-radius:8px; flex:1; text-align:center; box-shadow:0 3px 8px rgba(0,0,0,0.04) }
+  .stat-mini h4{ margin:6px 0; color:var(--forest) }
+
+  footer{ text-align:center; color:#6a886f; margin:36px 0 80px 0 }
+</style>
+</head>
+<body>
+
+<script>
+  // Admin-only check
+  if (localStorage.getItem("isAdmin") !== "true") {
+    window.location.href = "login.html";
+  }
+</script>
+
+<nav class="topnav">
+  <a href="admin-dashboard.html">Dashboard</a>
+  <a href="admin-bookings.html">Bookings</a>
+  <a href="admin-customers.html">Customers</a>
+  <a href="admin-contractors.html">Contractors</a>
+  <a href="logout.html" style="margin-left:18px; color:#ffdddd; background:rgba(255,255,255,0.06); padding:6px 10px; border-radius:6px;">Logout</a>
+</nav>
+
+<div class="container">
+  <div class="header-card">
+    <h1>Green Care — Admin Dashboard</h1>
+    <p class="lead">Overview of users, bookings and service metrics. Dark Forest Green theme.</p>
+
+    <div class="analytics-row" aria-hidden="false">
+      <div class="card">
+        <small>Total users</small>
+        <h2 id="totalUsers">0</h2>
+        <p id="usersPct">—</p>
+      </div>
+
+      <div class="card">
+        <small>Total bookings</small>
+        <h2 id="totalBookings">0</h2>
+        <p id="bookingsPct">—</p>
+      </div>
+
+      <div class="card">
+        <small>Most popular service</small>
+        <h2 id="popularService">—</h2>
+        <p id="popularCount">—</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts-grid" role="region" aria-label="Analytics charts">
+    <div class="chart-card">
+      <h3>Bookings Per Month</h3>
+      <p>Monthly appointments (last 12 months).</p>
+      <canvas id="bookingsChart"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <h3>New Users Per Month</h3>
+      <p>Customer signups by month.</p>
+      <canvas id="usersChart"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <h3>Service Popularity</h3>
+      <p>Which companies/services are booked most often.</p>
+      <canvas id="serviceChart"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <h3>Bookings by Weekday</h3>
+      <p>Which weekdays are busiest.</p>
+      <canvas id="weekdayChart"></canvas>
+    </div>
+  </div>
+
+  <div class="stats-row" style="margin-top:20px;">
+    <div class="stat-mini">
+      <small>Upcoming</small>
+      <h4 id="upcomingCount">0</h4>
+      <small>appointments</small>
+    </div>
+    <div class="stat-mini">
+      <small>Past</small>
+      <h4 id="pastCount">0</h4>
+      <small>appointments</small>
+    </div>
+    <div class="stat-mini">
+      <small>Active contractors</small>
+      <h4 id="contractorCount">0</h4>
+      <small>profiles</small>
+    </div>
+  </div>
+
+  <footer>
+    &copy; 2025 Green Care — Admin Panel
+  </footer>
+</div>
+
+<script>
+/* Helpers */
+function getBookingDate(b){ return b.appointmentDate || b.date || b.bookDate || b.dateBooked || null; }
+function getBookingCustomer(b){ return b.customerName || b.name || b.customer || b.user || 'Unknown'; }
+function getBookingService(b){ return b.companyName || b.service || b.company || 'Unknown'; }
+function getBookingTime(b){ return b.appointmentTime || b.time || b.slot || ''; }
+
+const rawBookings = JSON.parse(localStorage.getItem('bookings')) || [];
+const users = JSON.parse(localStorage.getItem('users')) || [];
+const contractors = JSON.parse(localStorage.getItem('contractors')) || [];
+
+/* Normalize bookings */
+const bookings = rawBookings.map(b => ({
+  date: getBookingDate(b),
+  time: getBookingTime(b),
+  customer: getBookingCustomer(b),
+  service: getBookingService(b),
+  email: b.email || b.customerEmail || ''
+}));
+
+/* Summary cards */
+document.getElementById('totalUsers').innerText = users.length;
+document.getElementById('totalBookings').innerText = bookings.length;
+document.getElementById('contractorCount').innerText = contractors.length;
+
+/* Most popular service */
+const svcCount = {};
+bookings.forEach(b => { if(b.service) svcCount[b.service]=(svcCount[b.service]||0)+1; });
+const svcEntries = Object.entries(svcCount).sort((a,b)=>b[1]-a[1]);
+document.getElementById('popularService').innerText = svcEntries[0] ? svcEntries[0][0] : 'No data';
+document.getElementById('popularCount').innerText = svcEntries[0] ? `${svcEntries[0][1]} bookings` : '';
+
+/* Bookings & Users per month */
+const now = new Date();
+const months = Array.from({length:12}, (_,i)=>{
+  const d = new Date(now.getFullYear(), now.getMonth()-11+i, 1);
+  return d.toLocaleString('default',{month:'short'});
+});
+const bookingsPerMonth = new Array(12).fill(0);
+bookings.forEach(b=>{
+  if(!b.date) return;
+  const d = new Date(b.date); if(isNaN(d)) return;
+  let idx = d.getMonth() - (now.getMonth()-11);
+  idx = Math.max(0, Math.min(11, idx));
+  bookingsPerMonth[idx]++;
+});
+const usersPerMonth = new Array(12).fill(0);
+users.forEach(u=>{
+  const d = new Date(u.registeredAt || u.createdAt || u.registered || null);
+  if(isNaN(d)) return;
+  let idx = d.getMonth() - (now.getMonth()-11);
+  idx = Math.max(0, Math.min(11, idx));
+  usersPerMonth[idx]++;
+});
+
+/* Weekday distribution & upcoming/past */
+const weekdayCounts = new Array(7).fill(0);
+let upcoming=0, past=0;
+bookings.forEach(b=>{
+  if(!b.date) return;
+  const d = new Date(b.date); if(isNaN(d)) return;
+  weekdayCounts[d.getDay()]++;
+  if(d >= now) upcoming++; else past++;
+});
+document.getElementById('upcomingCount').innerText = upcoming;
+document.getElementById('pastCount').innerText = past;
+
+/* Charts */
+new Chart(document.getElementById('bookingsChart'), {
+  type:'bar',
+  data:{ labels: months, datasets:[{ label:'Bookings', data: bookingsPerMonth, backgroundColor:'#2E7D32' }] },
+  options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} }
+});
+
+new Chart(document.getElementById('usersChart'), {
+  type:'line',
+  data:{ labels: months, datasets:[{ label:'New Users', data: usersPerMonth, borderColor:'#1b5e20', backgroundColor:'rgba(27,94,32,0.06)', fill:true }] },
+  options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} }
+});
+
+new Chart(document.getElementById('serviceChart'), {
+  type:'pie',
+  data:{ labels: Object.keys(svcCount), datasets:[{ data: Object.values(svcCount), backgroundColor:['#2E7D32','#66BB6A','#A5D6A7','#4CAF50','#388E3C'] }] },
+  options:{ responsive:true, maintainAspectRatio:false }
+});
+
+new Chart(document.getElementById('weekdayChart'), {
+  type:'bar',
+  data:{ labels:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], datasets:[{ label:'Bookings', data:weekdayCounts, backgroundColor:'#4caf50' }] },
+  options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} }
+});
+</script>
+</body>
+</html>

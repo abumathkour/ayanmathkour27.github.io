@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Login - Green Care</title>
+<link rel="stylesheet" href="style.css" />
+<style>
+  .form-footer {
+    display: flex; justify-content: space-between; align-items: center; margin-top: 10px;
+  }
+  .form-footer label { display: flex; align-items: center; cursor: pointer; }
+  .form-footer a { color: #2d7a3e; text-decoration: none; font-size: 0.9em; }
+  .form-footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html">Home</a>
+  <a href="register.html">Register</a>
+  <a href="login.html">Login</a>
+  <a href="about.html">About</a>
+  <a href="contact.html">Contact</a>
+</nav>
+
+<header>
+  <h1>Login to Your Account</h1>
+  <p class="subtitle">Access your Green Care profile and services</p>
+</header>
+
+<main class="container">
+  <form id="loginForm">
+    <label for="userType">Login As</label>
+    <select id="userType" required>
+      <option value="">-- Select User Type --</option>
+      <option value="admin">Admin</option>
+      <option value="customer">Customer</option>
+      <option value="contractor">Contractor</option>
+    </select>
+
+    <label for="email">Email</label>
+    <input type="email" id="email" required />
+
+    <label for="password">Password</label>
+    <input type="password" id="password" required />
+
+    <label><input type="checkbox" id="showPassword"> Show Password</label>
+
+    <div class="form-footer">
+      <label><input type="checkbox" id="rememberMe"> Remember Me</label>
+      <a href="#" id="forgotPassword">Forgot Password?</a>
+    </div>
+
+    <button type="submit">Login</button>
+  </form>
+
+  <p id="loginMessage" style="margin-top:20px; color:red;"></p>
+</main>
+
+<footer>
+  &copy; 2025 Green Care. All rights reserved.
+</footer>
+
+<script>
+// Fixed accounts
+const admin = { email: "abumathkour.ayan8@gmail.com".toLowerCase(), password: "AyanAbumathkour27", name: "Admin" };
+const contractor = { email: "greencare@contractor.com".toLowerCase(), password: "GreenCare", name: "GreenCare Contractor" };
+
+// Load users and contractors from localStorage or initialize empty
+let users = JSON.parse(localStorage.getItem("users")) || [];
+let contractors = JSON.parse(localStorage.getItem("contractors")) || [];
+
+// Make sure admin exists in users array
+if (!users.some(u => u.email === admin.email)) {
+  users.push(admin);
+  localStorage.setItem("users", JSON.stringify(users));
+}
+
+// Make sure contractor exists
+if (!contractors.some(c => c.email === contractor.email)) {
+  contractors.push(contractor);
+  localStorage.setItem("contractors", JSON.stringify(contractors));
+}
+
+// Elements
+const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
+const userTypeSelect = document.getElementById("userType");
+const rememberMeCheckbox = document.getElementById("rememberMe");
+const showPasswordCheckbox = document.getElementById("showPassword");
+const forgotPasswordLink = document.getElementById("forgotPassword");
+const loginMessage = document.getElementById("loginMessage");
+
+// Prefill Remember Me
+const remembered = JSON.parse(localStorage.getItem("rememberMe")) || {};
+if (remembered.email) {
+  emailInput.value = remembered.email;
+  userTypeSelect.value = remembered.userType;
+  rememberMeCheckbox.checked = true;
+}
+
+// Show/hide password
+showPasswordCheckbox.addEventListener("change", () => {
+  passwordInput.type = showPasswordCheckbox.checked ? "text" : "password";
+});
+
+// Forgot Password
+forgotPasswordLink.addEventListener("click", (e) => {
+  e.preventDefault();
+  if (!emailInput.value.trim()) return alert("Enter your email first.");
+  alert("If this email exists, password recovery instructions were sent.");
+});
+
+// Login submit
+document.getElementById("loginForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  loginMessage.textContent = "";
+
+  const email = emailInput.value.trim().toLowerCase();
+  const password = passwordInput.value;
+  const userType = userTypeSelect.value;
+
+  if (!userType) {
+    loginMessage.textContent = "Please select a user type.";
+    return;
+  }
+
+  if(userType === "admin") {
+    const found = users.find(u => u.email === email && u.password === password);
+    if(found) {
+      localStorage.setItem("userData", JSON.stringify(found));
+      localStorage.setItem("isAdmin","true");
+      saveRememberMe();
+      window.location.href = "admin-dashboard.html";
+    } else {
+      loginMessage.textContent = "Invalid Admin credentials.";
+    }
+    return;
+  }
+
+  if(userType === "customer") {
+    const found = users.find(u => u.email === email && u.password === password);
+    if(found) {
+      localStorage.setItem("userData", JSON.stringify(found));
+      localStorage.removeItem("isAdmin");
+      saveRememberMe();
+      window.location.href = "dashboard.html";
+    } else {
+      loginMessage.textContent = "Invalid Customer credentials.";
+    }
+    return;
+  }
+
+  if(userType === "contractor") {
+    const found = contractors.find(c => c.email === email && c.password === password);
+    if(found) {
+      localStorage.setItem("loggedInContractor", JSON.stringify(found));
+      saveRememberMe();
+      window.location.href = "contractor-dashboard.html";
+    } else {
+      loginMessage.textContent = "Invalid Contractor credentials.";
+    }
+    return;
+  }
+});
+
+// Remember Me
+function saveRememberMe() {
+  if(rememberMeCheckbox.checked) {
+    localStorage.setItem("rememberMe", JSON.stringify({
+      email: emailInput.value,
+      userType: userTypeSelect.value
+    }));
+  } else {
+    localStorage.removeItem("rememberMe");
+  }
+}
+</script>
+
+</body>
+</html>

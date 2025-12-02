@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Customers - Green Care</title>
+<style>
+:root{--forest:#2E7D32;--muted:#e7f6ec;--card-bg:#fff;}
+body{margin:0;font-family:Inter,sans-serif;background:linear-gradient(180deg,var(--muted),#f2fbf3);color:#163629;}
+.topnav{background:var(--forest);color:white;padding:14px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+.topnav a{color:white;text-decoration:none;font-weight:600;padding:6px 10px;border-radius:6px;}
+.topnav a:hover{background:rgba(255,255,255,0.06);}
+.container{max-width:1180px;margin:28px auto;padding:0 18px;}
+.header-card{background:var(--card-bg);padding:18px 22px;border-radius:10px;box-shadow:0 6px 18px rgba(15,50,30,0.06);}
+h1{margin:0 0 10px 0;color:var(--forest);}
+.card-section{background:var(--card-bg);padding:18px;margin-top:20px;border-radius:10px;box-shadow:0 6px 14px rgba(10,30,20,0.04);}
+.card-section h2{margin:0 0 10px 0;color:var(--forest);}
+.customer-card{background:#f9fff9;padding:12px;margin-bottom:12px;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,0.05);position:relative;}
+.customer-card h3{margin:0 0 6px 0;color:var(--forest);}
+.customer-card p{margin:4px 0;}
+button.delete-btn{
+  position:absolute;
+  top:8px;
+  right:8px;
+  padding:2px 6px;
+  font-size:11px;
+  background:#e74c3c;
+  color:white;
+  border:none;
+  border-radius:4px;
+  cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<script>
+const contractor = JSON.parse(localStorage.getItem('loggedInContractor'));
+if(!contractor) window.location.href="login.html";
+</script>
+
+<nav class="topnav">
+  <a href="contractor-dashboard.html">Dashboard</a>
+  <a href="contractor-profile.html">Profile</a>
+  <a href="contractor-messages.html">Messages</a>
+  <a href="contractor-services.html">Services</a>
+  <a href="contractor-customers.html">Customers</a>
+  <a href="logout.html" style="margin-left:auto;color:#ffdddd;background:rgba(255,255,255,0.06);padding:6px 10px;border-radius:6px;">Logout</a>
+</nav>
+
+<div class="container">
+  <div class="header-card">
+    <h1>Customers</h1>
+    <p>View customer information, service booked, home address, and payment status.</p>
+  </div>
+
+  <div class="card-section" id="customerList"></div>
+</div>
+
+<script>
+let customers = JSON.parse(localStorage.getItem('bookings')) || [];
+const customerList = document.getElementById('customerList');
+
+function renderCustomers() {
+  customerList.innerHTML = '';
+  customers.forEach((c, idx) => {
+    const div = document.createElement('div');
+    div.className = 'customer-card';
+    div.innerHTML = `
+      <h3>${c.customerName || c.customer}</h3>
+      <p>Service: ${c.service}</p>
+      <p>Address: ${c.address || 'N/A'}</p>
+      <p>Payment Status: ${c.status}</p>
+      <p>Appointment: ${c.appointmentDate || ''} ${c.appointmentTime || ''}</p>
+      <button class="delete-btn" onclick="deleteCustomer(${idx})">X</button>
+    `;
+    customerList.appendChild(div);
+  });
+}
+
+function deleteCustomer(idx){
+  if(confirm('Are you sure you want to delete this customer booking?')){
+    customers.splice(idx,1);
+    localStorage.setItem('bookings', JSON.stringify(customers));
+    renderCustomers();
+  }
+}
+
+renderCustomers();
+</script>
+
+</body>
+</html>

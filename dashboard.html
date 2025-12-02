@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Dashboard – Green Care</title>
+<style>
+  body { font-family: Arial, sans-serif; background-color: #f0f9f5; margin:0; padding:0; }
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background-color: #2d7a3e; color: white; }
+  nav a { color: white; margin-left: 15px; text-decoration: none; font-weight: bold; }
+  nav a:hover { text-decoration: underline; }
+  .dashboard-container { max-width: 900px; margin: 40px auto; padding: 20px; }
+  h1,h2 { color: #2d7a3e; }
+  .card { background: white; padding: 15px 20px; border-radius: 10px; margin-bottom: 15px; box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
+  .section-header { margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #2d7a3e; padding-bottom: 5px; }
+  .btn { padding: 5px 10px; border-radius: 5px; border: none; cursor: pointer; margin-right: 5px; }
+  .btn-cancel { background-color: #e74c3c; color: white; }
+  .btn-reschedule { background-color: #3498db; color: white; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div>Green Care</div>
+  <div id="navLinks">
+    <a href="index.html">Home</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="user-messages.html" id="messagesLink" style="display:none;">Messages</a>
+    <a href="user-profile.html" id="profileLink" style="display:none;">Profile</a>
+    <a href="logout.html" id="logoutLink" style="display:none;">Logout</a>
+  </div>
+</nav>
+
+<div class="dashboard-container">
+  <h1 id="welcome">Welcome!</h1>
+
+  <h2 class="section-header">Upcoming Appointments</h2>
+  <div id="upcomingAppointments"></div>
+
+  <h2 class="section-header">Past Appointments</h2>
+  <div id="pastAppointments"></div>
+</div>
+
+<script>
+  const user = JSON.parse(localStorage.getItem("userData"));
+  if(!user) window.location.href = "login.html";
+
+  const adminEmail = "abumathkour.ayan8@gmail.com";
+  const adminPassword = "AyanAbumathkour27";
+
+  if (user.email === adminEmail && user.password === adminPassword) {
+    window.location.href = "admin.html";
+  }
+
+  document.getElementById("logoutLink").style.display = "inline-block";
+  document.getElementById("messagesLink").style.display = "inline-block";
+  document.getElementById("profileLink").style.display = "inline-block";
+
+  document.getElementById("welcome").textContent = `Welcome, ${user.name}!`;
+
+  const bookings = JSON.parse(localStorage.getItem("bookings")) || [];
+  const todayISO = new Date().toISOString();
+
+  const upcoming = bookings.filter(a => a.customerName === user.name && new Date(a.appointmentDateTime) >= new Date(todayISO));
+  const past = bookings.filter(a => a.customerName === user.name && new Date(a.appointmentDateTime) < new Date(todayISO));
+
+  function displayAppointments(list, containerId, isUpcoming = false){
+    const container = document.getElementById(containerId);
+    container.innerHTML = "";
+
+    if(list.length === 0){
+      container.innerHTML = "<p>No records found.</p>";
+      return;
+    }
+
+    list.forEach((a, index) => {
+      const div = document.createElement("div");
+      div.className = "card";
+
+      let status = a.status;
+
+      let actionsHTML = "";
+      if(isUpcoming && status !== "Cancelled"){
+        actionsHTML = `
+          <button class="btn btn-reschedule" onclick="rescheduleAppointment(${index})">Reschedule</button>
+          <button class="btn btn-cancel" onclick="cancelAppointment(${index})">Cancel</button>
+        `;
+      }
+
+      div.innerHTML = `
+        <h3>${a.companyName} — ${a.service}</h3>
+        <p><strong>Date & Time:</strong> ${a.appointmentDateTimeFormatted || a.appointmentDateTime}</p>
+        <p><strong>Status:</strong> ${status}</p>
+        <div>${actionsHTML}</div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function cancelAppointment(index){
+    const upcomingFiltered = bookings.filter(a => a.customerName === user.name && new Date(a.appointmentDateTime) >= new Date(todayISO));
+    const bookingToCancel = upcomingFiltered[index];
+    if(confirm("Are you sure you want to cancel this appointment?")){
+      bookingToCancel.status = "Cancelled";
+      localStorage.setItem("bookings", JSON.stringify(bookings));
+      displayAppointments(upcoming, "upcomingAppointments", true);
+      displayAppointments(past, "pastAppointments");
+    }
+  }
+
+  function rescheduleAppointment(index){
+    const upcomingFiltered = bookings.filter(a => a.customerName === user.name && new Date(a.appointmentDateTime) >= new Date(todayISO));
+    const bookingToReschedule = upcomingFiltered[index];
+    const bookingIndex = bookings.findIndex(b => b === bookingToReschedule);
+    window.location.href = `book.html?reschedule=${bookingIndex}`;
+  }
+
+  displayAppointments(upcoming, "upcomingAppointments", true);
+  displayAppointments(past, "pastAppointments");
+</script>
+
+</body>
+</html>

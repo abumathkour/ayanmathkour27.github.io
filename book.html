@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book & Pay – Green Care</title>
+<style>
+  body { font-family: Arial, sans-serif; background-color: #f0f9f5; margin:0; padding:0; }
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background-color: #2d7a3e; color: white; }
+  nav a { color: white; margin-left: 15px; text-decoration: none; font-weight: bold; }
+  nav a:hover { text-decoration: underline; }
+  .container { width: 90%; max-width: 900px; margin: 20px auto; padding: 20px; background: white; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+  h1 { text-align: center; color: #2d7a3e; }
+  label { display: block; margin-top: 10px; font-weight: bold; }
+  select, input { width: 100%; padding: 8px; margin-top: 5px; border-radius: 6px; border: 1px solid #ccc; }
+  #map { width: 100%; height: 300px; margin-top: 20px; border-radius: 10px; }
+  #card-element { margin-top: 20px; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+  #paymentMessage { margin-top: 15px; font-weight: bold; color: green; }
+  button { margin-top: 20px; padding: 10px 20px; background-color: #2d7a3e; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; }
+  button:hover { background-color: #1b4d25; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div>Green Care</div>
+  <div>
+    <a href="index.html">Home</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="logout.html" id="logoutLink">Logout</a>
+  </div>
+</nav>
+
+<div class="container">
+  <h1 id="formTitle">Book & Pay for Service</h1>
+
+  <form id="bookingForm">
+    <label for="serviceSelect">Select Service</label>
+    <select id="serviceSelect" required>
+      <option value="">-- Choose a service --</option>
+      <option value="Mowing" data-price="40">Mowing – $40</option>
+      <option value="Fertilization" data-price="60">Fertilization – $60</option>
+      <option value="Weed Control" data-price="50">Weed Control – $50</option>
+      <option value="Landscaping" data-price="100">Landscaping – $100</option>
+    </select>
+
+    <label for="appointmentDate">Select Date</label>
+    <input type="date" id="appointmentDate" required>
+
+    <label for="appointmentTime">Select Time</label>
+    <input type="time" id="appointmentTime" required>
+
+    <div id="map"></div>
+    <p id="selectedCompany" style="margin-top:10px; font-weight:bold;"></p>
+
+    <label>Card Details</label>
+    <div id="card-element"></div>
+
+    <div id="paymentMessage"></div>
+
+    <button type="submit">Pay & Book</button>
+  </form>
+</div>
+
+<script src="https://js.stripe.com/v3/"></script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAw6pnctBfhNhbBTy3eE3uuYPkaO0IDKeQ&libraries=places"></script>
+<script>
+  // --- PAGE PROTECTION ---
+  const userLogged = JSON.parse(localStorage.getItem("userData"));
+  if(!userLogged) window.location.href = "login.html";
+  const customerName = userLogged.name;
+  const customerAge = parseInt(userLogged.age || 0);
+
+  // --- GOOGLE MAPS ---
+  let map, markers = [], selectedCompanyName = "";
+
+  function initMap() {
+    if (!navigator.geolocation) return alert("Geolocation is not supported by your browser.");
+
+    navigator.geolocation.getCurrentPosition(position => {
+      const customerLocation = { lat: position.coords.latitude, lng: position.coords.longitude };
+      map = new google.maps.Map(document.getElementById("map"), { center: customerLocation, zoom: 15 });
+
+      const customerMarker = new google.maps.Marker({
+        position: customerLocation,
+        map: map,
+        title: "Your Location",
+        icon: "http://maps.google.com/mapfiles/ms/icons/blue-dot.png"
+      });
+
+      navigator.geolocation.watchPosition(pos => {
+        const newLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        customerMarker.setPosition(newLocation);
+        map.setCenter(newLocation);
+      });
+
+      // Nearby contractors via Google Places
+      const service = new google.maps.places.PlacesService(map);
+      service.nearbySearch({ location: customerLocation, radius: 5000, keyword: "landscaping" }, (results, status) => {
+        if (status === google.maps.places.PlacesServiceStatus.OK) {
+          results.forEach(place => {
+            const marker = new google.maps.Marker({
+              position: place.geometry.location,
+              map: map,
+              title: place.name
+            });
+            marker.addListener("click", () => {
+              selectedCompanyName = place.name;
+              document.getElementById("selectedCompany").textContent = "Selected Company: " + selectedCompanyName;
+              map.panTo(place.geometry.location);
+            });
+            markers.push(marker);
+          });
+        }
+      });
+
+     // Green Care Contractor marker exactly at your current location
+const testContractorLocation = { lat: customerLocation.lat, lng: customerLocation.lng };
+const testMarker = new google.maps.Marker({
+  position: testContractorLocation,
+  map: map,
+  title: "Green Care Contractor",
+  icon: "http://maps.google.com/mapfiles/ms/icons/green-dot.png"
+});
+testMarker.addListener("click", () => {
+  selectedCompanyName = "Green Care Contractor";
+  document.getElementById("selectedCompany").textContent = "Selected Company: " + selectedCompanyName;
+  map.panTo(testContractorLocation);
+});
+markers.push(testMarker);
+
+    }, () => alert("Please allow location access to see nearby contractors."));
+  }
+
+  window.initMap = initMap;
+
+  // --- STRIPE ---
+  const stripe = Stripe("pk_test_51SXnk0Gh56WimAilOyRvpecCUIzkKiqAeGQfqoWHgivOs2GMcKHlW41uajY9Yb0uY6dax68IX4dgFFni4mOtxp2100CYkwyVOI");
+  const elements = stripe.elements();
+  const card = elements.create('card');
+  card.mount('#card-element');
+
+  // --- HELPER: Format ISO string to MM/DD/YYYY hh:mm AM/PM ---
+  function formatDateTime(iso) {
+    const d = new Date(iso);
+    const options = { month:'2-digit', day:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true };
+    return d.toLocaleString('en-US', options);
+  }
+
+  // --- RESCHEDULE CHECK ---
+  const urlParams = new URLSearchParams(window.location.search);
+  const rescheduleIndex = urlParams.get('reschedule');
+  let bookings = JSON.parse(localStorage.getItem("bookings")) || [];
+  let originalBooking = null;
+
+  if(rescheduleIndex !== null){
+    originalBooking = bookings[rescheduleIndex];
+    document.getElementById("formTitle").textContent = "Reschedule Your Appointment";
+
+    // Pre-fill service
+    document.getElementById("serviceSelect").value = originalBooking.service;
+
+    // Pre-fill date & time from ISO string
+    const dt = new Date(originalBooking.appointmentDateTime);
+    document.getElementById("appointmentDate").value = dt.toISOString().split('T')[0];
+    document.getElementById("appointmentTime").value = dt.toTimeString().slice(0,5);
+
+    selectedCompanyName = originalBooking.companyName;
+    document.getElementById("selectedCompany").textContent = "Selected Company: " + selectedCompanyName;
+  }
+
+  // --- FORM SUBMISSION ---
+  const form = document.getElementById("bookingForm");
+  form.addEventListener("submit", async function(e){
+    e.preventDefault();
+    if(!selectedCompanyName){ alert("Please select a company on the map!"); return; }
+
+    const serviceSelect = document.getElementById("serviceSelect");
+    const serviceName = serviceSelect.value;
+    let price = parseFloat(serviceSelect.selectedOptions[0].dataset.price);
+
+    const appointmentDate = document.getElementById("appointmentDate").value;
+    const appointmentTime = document.getElementById("appointmentTime").value;
+
+    // Combine date + time into ISO string
+    const appointmentDateTimeISO = new Date(appointmentDate + 'T' + appointmentTime + ':00').toISOString();
+    const appointmentDateTimeFormatted = formatDateTime(appointmentDateTimeISO);
+
+    if(customerAge >= 50) price = 0;
+
+    // Stripe payment
+    if(originalBooking){
+      const oldPrice = originalBooking.price || 0;
+      const diff = price - oldPrice;
+      if(diff > 0){
+        alert(`You need to pay the difference of $${diff.toFixed(2)} for the new service.`);
+        const {error} = await stripe.createPaymentMethod({ type:'card', card, billing_details:{name:customerName} });
+        if(error){ document.getElementById("paymentMessage").textContent = error.message; return; }
+      }
+    } else if(price > 0){
+      const {error} = await stripe.createPaymentMethod({ type:'card', card, billing_details:{name:customerName} });
+      if(error){ document.getElementById("paymentMessage").textContent = error.message; return; }
+    }
+
+    // Save booking
+    if(originalBooking){
+      originalBooking.service = serviceName;
+      originalBooking.companyName = selectedCompanyName;
+      originalBooking.appointmentDateTime = appointmentDateTimeISO;
+      originalBooking.appointmentDateTimeFormatted = appointmentDateTimeFormatted;
+      originalBooking.price = price;
+      originalBooking.status = price===0 ? "Confirmed" : "Paid";
+      bookings[rescheduleIndex] = originalBooking;
+    } else {
+      bookings.push({
+        customerName,
+        service: serviceName,
+        companyName: selectedCompanyName,
+        appointmentDateTime: appointmentDateTimeISO,
+        appointmentDateTimeFormatted,
+        price,
+        status: price===0 ? "Confirmed" : "Paid"
+      });
+    }
+    localStorage.setItem("bookings", JSON.stringify(bookings));
+
+    // Save payment history
+    let userData = JSON.parse(localStorage.getItem("userData")) || {};
+    userData.payments = userData.payments || [];
+    const paymentRecord = { date: new Date().toISOString(), amount: price, cardLast4: price===0?"Free":"1234", service: serviceName };
+    userData.payments.push(paymentRecord);
+    localStorage.setItem("userData", JSON.stringify(userData));
+
+    document.getElementById("paymentMessage").textContent = price===0?"✅ Booking confirmed!":"✅ Payment successful! Booking confirmed.";
+    form.reset();
+    selectedCompanyName = "";
+    if(price>0) card.clear();
+  });
+</script>
+<script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAw6pnctBfhNhbBTy3eE3uuYPkaO0IDKeQ&libraries=places&callback=initMap"></script>
+</body>
+</html>

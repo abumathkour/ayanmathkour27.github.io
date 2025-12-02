@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Register - Green Care</title>
+<link rel="stylesheet" href="style.css" />
+
+<style>
+  /* Full page background */
+  body {
+    font-family: Arial, sans-serif;
+    background-color: #046404; /* dark green background */
+    color: white;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Form card same shade of green */
+  form {
+    width: 380px;
+    background-color: #8bcc90; 
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    color: white; /* white text inside card */
+  }
+
+  form label {
+    font-weight: bold;
+    color: white;
+    margin-top: 12px;
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  form input, form select {
+    width: 100%;
+    padding: 10px;
+    font-size: 14px;
+    border: 1px solid #d4d4d4; 
+    border-radius: 6px;
+    background: #f9fbf890; /* slightly lighter green for visibility */
+    color: white;
+  }
+
+  form input::placeholder {
+    color: #d4ffd4;
+  }
+
+  button {
+    width: 100%;
+    padding: 12px;
+    background: #a5d6a7;
+    color: #8bcc90;
+    border: none;
+    font-size: 16px;
+    border-radius: 8px;
+    margin-top: 20px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  button:hover {
+    background: #8bcc90;
+  }
+
+  .popup {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #8bcc90;
+    color: white;
+    padding: 1.5rem 3rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+    font-size: 1.2rem;
+    font-weight: bold;
+  }
+
+  .popup.show {
+    display: block;
+  }
+</style>
+
+
+
+</head>
+<body>
+
+<!-- Navigation matches login -->
+<nav>
+  <a href="index.html">Home</a>
+  <a href="register.html">Register</a>
+  <a href="login.html">Login</a>
+  <a href="about.html">About</a>
+  <a href="contact.html">Contact</a>
+</nav>
+
+<!-- Header matches login -->
+<header>
+  <h1>Create Your Account</h1>
+  <p class="subtitle">Join Green Care today</p>
+</header>
+
+<main class="container">
+  
+  <form id="registerForm">
+
+    <label for="userType">Register As</label>
+    <select id="userType" required>
+      <option value="">-- Select User Type --</option>
+      <option value="customer">Customer</option>
+      <option value="contractor">Contractor</option>
+    </select>
+
+    <label for="name">Full Name</label>
+    <input type="text" id="name" required />
+
+    <!-- Customer section -->
+    <div id="customerFields" style="display:none;">
+      <label for="phoneC">Phone Number</label>
+      <input type="text" id="phoneC" placeholder="123-456-7890">
+
+      <label for="age">Age</label>
+      <input type="number" id="age" min="1">
+
+      <label for="income">Income Level</label>
+      <select id="income">
+        <option value="">-- Select Income --</option>
+        <option value="low">Low (&lt;$30,000)</option>
+        <option value="medium">Medium ($31k–94k)</option>
+        <option value="high">High (&gt;$95,000)</option>
+      </select>
+
+      <label for="street">Street Address</label>
+      <input type="text" id="street">
+
+      <label for="city">City</label>
+      <input type="text" id="city">
+
+      <label for="state">State</label>
+      <input type="text" id="state">
+
+      <label for="zip">ZIP Code</label>
+      <input type="text" id="zip">
+    </div>
+
+    <!-- Contractor section -->
+    <div id="contractorFields" style="display:none;">
+      <label for="phoneCon">Phone Number</label>
+      <input type="text" id="phoneCon" placeholder="123-456-7890">
+
+      <label for="company">Company Name</label>
+      <input type="text" id="company">
+    </div>
+
+    <label for="email">Email</label>
+    <input type="email" id="email" required />
+
+    <label for="password">Password</label>
+    <input type="password" id="password" required />
+
+    <button type="submit">Register</button>
+  </form>
+
+  <div id="registerMessage" class="popup"></div>
+</main>
+
+<footer>
+  &copy; 2025 Green Care. All rights reserved.
+</footer>
+
+<script>
+const userTypeSelect = document.getElementById("userType");
+const customerFields = document.getElementById("customerFields");
+const contractorFields = document.getElementById("contractorFields");
+const registerMessage = document.getElementById("registerMessage");
+
+// Show customer or contractor fields
+userTypeSelect.addEventListener("change", () => {
+  customerFields.style.display =
+    userTypeSelect.value === "customer" ? "block" : "none";
+
+  contractorFields.style.display =
+    userTypeSelect.value === "contractor" ? "block" : "none";
+});
+
+// Popup on submit
+document.getElementById("registerForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+
+  registerMessage.textContent = "Registration successful!";
+  registerMessage.classList.add("show");
+
+  setTimeout(() => registerMessage.classList.remove("show"), 2500);
+});
+</script>
+
+</body>
+</html>

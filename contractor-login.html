@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Login - Green Care</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="register.html">Register</a>
+    <a href="login.html">Login</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+
+  <header>
+    <h1>Login to Your Account</h1>
+    <p class="subtitle">Access your Green Care profile and services</p>
+  </header>
+
+  <main class="container">
+    <form id="loginForm">
+      <label for="userType">Login As</label>
+      <select id="userType" required>
+        <option value="">-- Select User Type --</option>
+        <option value="admin">Admin</option>
+        <option value="customer">Customer</option>
+        <option value="contractor">Contractor</option>
+      </select>
+
+      <label for="email">Email</label>
+      <input type="email" id="email" required />
+
+      <label for="password">Password</label>
+      <input type="password" id="password" required />
+
+      <button type="submit">Login</button>
+    </form>
+
+    <p id="loginMessage" style="margin-top:20px; color:red;"></p>
+  </main>
+
+  <footer>
+    &copy; 2025 Green Care. All rights reserved.
+  </footer>
+
+  <script>
+    const adminEmail = "abumathkour.ayan8@gmail.com";
+    const adminPassword = "AyanAbumathkour27";
+
+    // ================================
+    // Ensure admin exists in "users"
+    // ================================
+    let users = JSON.parse(localStorage.getItem("users"));
+    if (!users) {
+      users = [];
+    }
+
+    if (!users.some(u => u.email.toLowerCase() === adminEmail.toLowerCase())) {
+      users.push({
+        name: "Admin",
+        email: adminEmail,
+        password: adminPassword,
+        age: 30,
+        income: "high",
+        address: "Admin HQ"
+      });
+      localStorage.setItem("users", JSON.stringify(users));
+    }
+
+    // ================================
+    // Load/save contractors SAFELY
+    // ================================
+    let contractors = JSON.parse(localStorage.getItem("contractors"));
+    if (!contractors) {
+      contractors = [];
+      localStorage.setItem("contractors", JSON.stringify(contractors));
+    }
+
+    // ================================
+    // LOGIN LOGIC
+    // ================================
+    document.getElementById("loginForm").addEventListener("submit", function(e){
+      e.preventDefault();
+
+      const userType = document.getElementById("userType").value;
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const password = document.getElementById("password").value;
+      const loginMessage = document.getElementById("loginMessage");
+
+      loginMessage.textContent = "";
+
+      // ---------- ADMIN LOGIN ----------
+      if (userType === "admin") {
+        if (email === adminEmail.toLowerCase() && password === adminPassword) {
+          localStorage.setItem("userData", JSON.stringify({name:"Admin", email:adminEmail}));
+          localStorage.setItem("isAdmin", "true");
+          window.location.href = "admin.html";
+        } else {
+          loginMessage.textContent = "Invalid Admin credentials.";
+        }
+        return;
+      }
+
+      // ---------- CUSTOMER LOGIN ----------
+      if (userType === "customer") {
+        const foundUser = users.find(
+          u => u.email.toLowerCase() === email && u.password === password
+        );
+
+        if (foundUser) {
+          localStorage.setItem("userData", JSON.stringify(foundUser));
+          localStorage.removeItem("isAdmin");
+          window.location.href = "dashboard.html";
+        } else {
+          loginMessage.textContent = "Invalid Customer credentials.";
+        }
+        return;
+      }
+
+      // ---------- CONTRACTOR LOGIN ----------
+      if (userType === "contractor") {
+        const foundContractor = contractors.find(
+          c => c.email.toLowerCase() === email && c.password === password
+        );
+
+        if (foundContractor) {
+          localStorage.setItem("loggedInContractor", JSON.stringify(foundContractor));
+          window.location.href = "contractor-dashboard.html";
+        } else {
+          loginMessage.textContent = "Invalid Contractor credentials.";
+        }
+        return;
+      }
+
+      loginMessage.textContent = "Please select a user type.";
+    });
+  </script>
+
+</body>
+</html>

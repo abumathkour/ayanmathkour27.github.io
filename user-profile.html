@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Profile – Green Care</title>
+<style>
+  body { font-family: Arial, sans-serif; background-color: #f0f9f5; margin:0; padding:0; }
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background-color: #2d7a3e; color: white; }
+  nav a { color: white; margin-left: 15px; text-decoration: none; font-weight: bold; }
+  nav a:hover { text-decoration: underline; }
+  .container { max-width: 900px; margin: 40px auto; padding: 20px; }
+  h1 { color: #2d7a3e; margin-bottom: 20px; }
+  .card { background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
+  label { display: block; margin: 10px 0 5px; font-weight: bold; }
+  input { width: 100%; padding: 8px; margin-bottom: 10px; border-radius: 5px; border: 1px solid #ccc; }
+  button { padding: 8px 12px; border-radius: 5px; border: none; cursor: pointer; margin-top: 5px; }
+  .btn-save { background-color: #2d7a3e; color: white; }
+  .btn-delete { background-color: #e74c3c; color: white; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ccc; cursor: pointer; }
+  th { background: #f2f2f2; color: #2d7a3e; }
+  th.sort-asc::after { content: " ▲"; }
+  th.sort-desc::after { content: " ▼"; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div>Green Care</div>
+  <div id="navLinks">
+    <a href="index.html">Home</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="user-messages.html" id="messagesLink" style="display:none;">Messages</a>
+    <a href="user-profile.html" id="profileLink" style="display:none;">Profile</a>
+    <a href="logout.html" id="logoutLink" style="display:none;">Logout</a>
+  </div>
+</nav>
+
+<div class="container">
+  <h1>Your Profile</h1>
+
+  <!-- Personal Info -->
+  <div class="card">
+    <h2>Personal Information</h2>
+    <label for="name">Name:</label>
+    <input type="text" id="name">
+    <label for="email">Email (cannot change):</label>
+    <input type="email" id="email" disabled>
+    <label for="password">Password:</label>
+    <input type="password" id="password">
+    <label for="phone">Phone Number:</label>
+  <input type="tel" id="phone" placeholder="e.g. 555-123-4567">
+    <label for="address">Address:</label>
+    <input type="text" id="address">
+    <button class="btn-save" onclick="saveProfile()">Save Changes</button>
+  </div>
+
+  <!-- Payment History -->
+  <div class="card">
+    <h2>Payment History</h2>
+    <table id="paymentTable">
+      <thead>
+        <tr>
+          <th data-key="date">Date</th>
+          <th data-key="service">Service</th>
+          <th data-key="price">Price</th>
+          <th data-key="status">Status</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Delete Account -->
+  <div class="card">
+    <h2>Delete Account</h2>
+    <p>Caution: This will permanently delete your account and all your data.</p>
+    <button class="btn-delete" onclick="deleteAccount()">Delete Account</button>
+  </div>
+</div>
+
+<script>
+  const user = JSON.parse(localStorage.getItem("userData"));
+  if(!user){
+    alert("You must be logged in to view your profile.");
+    window.location.href = "login.html";
+  } else {
+    document.getElementById("logoutLink").style.display = "inline-block";
+    document.getElementById("messagesLink").style.display = "inline-block";
+    document.getElementById("profileLink").style.display = "inline-block";
+  }
+
+  // Fill personal info
+document.getElementById("name").value = user.name || "";
+document.getElementById("email").value = user.email || "";
+document.getElementById("password").value = user.password || "";
+document.getElementById("address").value = user.address || "";
+document.getElementById("phone").value = user.phone || "";
+
+// Save profile
+function saveProfile(){
+  user.name = document.getElementById("name").value;
+  user.password = document.getElementById("password").value;
+  user.address = document.getElementById("address").value;
+  user.phone = document.getElementById("phone").value;
+  
+  localStorage.setItem("userData", JSON.stringify(user));
+  alert("Profile updated successfully.");
+}
+
+
+  // --- Load payment history from bookings ---
+  const bookings = JSON.parse(localStorage.getItem("bookings")) || [];
+  const userBookings = bookings.filter(b => b.customerName === user.name);
+  const tbody = document.getElementById("paymentTable").querySelector("tbody");
+
+  function renderPayments(list){
+    tbody.innerHTML = "";
+    if(list.length === 0){
+      tbody.innerHTML = "<tr><td colspan='4'>No bookings found.</td></tr>";
+      return;
+    }
+    list.forEach(b => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${b.appointmentDate}</td>
+        <td>${b.service}</td>
+        <td>$${b.price}</td>
+        <td>${b.status}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  renderPayments(userBookings.slice().reverse()); // newest first
+
+  // --- Sortable table ---
+  const headers = document.querySelectorAll("#paymentTable th");
+  headers.forEach(th => {
+    th.addEventListener("click", ()=>{
+      const key = th.dataset.key;
+      const currentOrder = th.classList.contains("sort-asc") ? "asc" : th.classList.contains("sort-desc") ? "desc" : null;
+      headers.forEach(h=>h.classList.remove("sort-asc","sort-desc"));
+      const sorted = userBookings.slice().sort((a,b)=>{
+        if(key==="price") return currentOrder==="asc"?b.price-a.price:a.price-b.price;
+        if(key==="date") return currentOrder==="asc"?new Date(b.appointmentDate)-new Date(a.appointmentDate):new Date(a.appointmentDate)-new Date(b.appointmentDate);
+        if(a[key] < b[key]) return currentOrder==="asc"?1:-1;
+        if(a[key] > b[key]) return currentOrder==="asc"?-1:1;
+        return 0;
+      });
+      th.classList.add(currentOrder==="asc"?"sort-desc":"sort-asc");
+      renderPayments(sorted);
+    });
+  });
+
+  // --- Save profile ---
+  function saveProfile(){
+    user.name = document.getElementById("name").value;
+    user.password = document.getElementById("password").value;
+    user.address = document.getElementById("address").value;
+    localStorage.setItem("userData", JSON.stringify(user));
+    alert("Profile updated successfully.");
+  }
+
+  // --- Delete account ---
+  function deleteAccount(){
+    if(confirm("Are you sure you want to delete your account? This cannot be undone.")){
+      localStorage.removeItem("userData");
+      let bookings = JSON.parse(localStorage.getItem("bookings")) || [];
+      bookings = bookings.filter(b => b.customerName !== user.name);
+      localStorage.setItem("bookings", JSON.stringify(bookings));
+      alert("Your account has been deleted.");
+      window.location.href = "index.html";
+    }
+  }
+</script>
+
+</body>
+</html>
